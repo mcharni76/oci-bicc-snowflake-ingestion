@@ -1,0 +1,4 @@
+# Optional: only needed to write the Parquet sample (--make-format-samples).
+# Install into a git-ignored virtual environment:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements-parquet.txt
+pyarrow
