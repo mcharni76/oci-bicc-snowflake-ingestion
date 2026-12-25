@@ -1,6 +1,6 @@
 # Gotchas
 
-Problems hit during the PoC, in the order they appeared.
+Problems hit during the PoC, in the order they appeared. Each entry has the symptom as the heading and the fix underneath.
 
 ## `Endpoint ... not allowed` on `CREATE STAGE`
 
@@ -24,8 +24,16 @@ The two statements are parsed as one and fail with a syntax error at `SELECT`. E
 
 ## The stage stores the key
 
-Anyone who can `DESCRIBE` or use the stage can reach the bucket with that key. Keep the OCI policy read-only, restrict stage privileges, and drop the stage when a PoC ends.
+Anyone with `USAGE` on the stage can load from the bucket with that key. Keep the OCI policy read-only, restrict stage privileges, and drop the stage when a PoC ends.
 
 ## `COMPRESSION` and BICC output
 
-BICC output is compressed CSV. Snowflake's CSV `COMPRESSION` list has no ZIP. This was not tested here.
+BICC writes ZIP files plus a manifest. Snowflake's CSV `COMPRESSION` list has no ZIP, so unpack before loading and keep manifest files out of the `PATTERN`. The ZIP flow was validated in the tested environment, but the processing code is not in this repo.
+
+## The compatibility suite output differs from the article
+
+The suite was rewritten on AWS SDK v2 after the PoC run. `getBucketLocation` is now `getBucketRegion`, and the auth negative tests accept any 4xx. The pagination prefix must already hold more than 1,000 objects. Record the suite commit you ran.
+
+## Old files are skipped
+
+Load metadata expires after 64 days. A staged file older than that, with no known load, is skipped by default. Set `LOAD_UNCERTAIN_FILES = TRUE` to load it. Not tested here.

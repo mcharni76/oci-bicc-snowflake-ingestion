@@ -1,6 +1,14 @@
 # Runbook: OCI Object Storage to Snowflake through an S3-compatible stage
 
-Follow these steps in order. Steps 1 to 3 happen in OCI, step 4 involves Snowflake Support, and steps 5 to 8 happen in Snowflake.
+Follow these steps in order.
+
+| Steps | Where | What happens |
+|---|---|---|
+| 1 to 3 | OCI | Bucket, read-only identity, compatibility test suite |
+| 4 | Snowflake Support | Endpoint enablement |
+| 5 to 8 | Snowflake | Deploy, load, verify, clean up |
+
+![OCI bucket creation and Snowflake Support prerequisites](../article/oci-snowflake-enablement-gates.png)
 
 ## 0. Prerequisites
 
@@ -34,9 +42,9 @@ BICC writes through its own OCI connection and credentials. Do not reuse the rea
 Snowflake asks you to run its public test suite before it enables a custom endpoint:
 `github.com/snowflakedb/snowflake-s3compat-api-test-suite`
 
-Run it with `-DPAGE_LISTING_TOTAL_SIZE=1005` so the pagination test creates more than 1,000 objects. Note that the suite writes and deletes objects, so run it with a key that has write access, not the read-only key.
+Run the current version of the suite. Set `PREFIX_FOR_PAGE_LISTING` to a prefix that already holds more than 1,000 objects and `PAGE_LISTING_TOTAL_SIZE=1005`, because the pagination test only reads that prefix. The suite also writes and deletes objects elsewhere in the bucket, so run it with a key that has write access, not the read-only key. Record the suite commit you ran in the Support case.
 
-In the PoC the log showed 9 tests, 3 failures and 0 errors. All three failures were negative-path checks: two returned `SignatureDoesNotMatch` where `InvalidAccessKeyId` was expected, and one returned HTTP 404 where 403 was expected. See `docs/evidence-ledger.md` for what is and is not proven.
+In the original PoC, an earlier suite version logged 9 tests, 3 failures and 0 errors. All three failures were negative-path checks: two returned `SignatureDoesNotMatch` where `InvalidAccessKeyId` was expected, and one returned HTTP 404 where 403 was expected. A later rewrite on AWS SDK v2 replaced `getBucketLocation` with `getBucketRegion`, so current output differs. See `docs/evidence-ledger.md` for what is and is not proven.
 
 ## 4. Ask Snowflake Support to enable the endpoint
 
@@ -73,7 +81,13 @@ python3 scripts/s3compat_poc.py --verify
 
 The task runs `COPY INTO` with a `PATTERN`. Snowflake remembers which files a table already loaded, so a second run skips them.
 
-To try this without BICC, `--make-data` writes two synthetic ERP files (320 and 240 lines, balanced debits and credits) into `data/`. `--make-format-samples` adds a JSON and a Parquet file (120 records each). Put them in the bucket yourself.
+To try this without BICC, `--make-data` writes two synthetic ERP files (320 and 240 lines, balanced debits and credits) into `data/`. `--make-format-samples` adds a JSON and a Parquet file (120 records each). Put them in the bucket yourself. The CSV task pattern ignores the JSON and Parquet files. Load those with `sql/06_json_parquet.sql`.
+
+![Duplicate-load safety check](../article/snowflake-duplicate-load-safety-check.png)
+
+### Real BICC output
+
+BICC writes ZIP files plus a `MANIFEST-<timestamp>.MF` file, per Oracle's documentation. Snowflake's CSV `COMPRESSION` option has no ZIP, so unpack the ZIP and check the manifest checksums before `COPY INTO`. Keep manifest files out of the task `PATTERN`. The ZIP and manifest flow was validated in the tested environment. The processing code is not part of this repo.
 
 ## 8. Schedule it, or clean up
 
@@ -87,6 +101,8 @@ Then delete the Customer Secret Key in OCI and remove `.env`.
 
 ## What this PoC did not test
 
-- BICC's real output. BICC writes compressed CSV, and Snowflake's CSV `COMPRESSION` option lists GZIP, BZ2, BROTLI, ZSTD, DEFLATE, RAW_DEFLATE, NONE and AUTO but not ZIP. Check the exact format and compression your BICC job produces before you rely on this design.
-- Private connectivity between Snowflake and OCI, volume or throughput, and cost.
+- Throughput, latency and cost, including OCI egress and the time spent unpacking BICC ZIP files.
+- Private connectivity. It needs Business Critical or higher and a provider-side private endpoint. Nothing here shows OCI offers one.
+- The Snowpipe REST API, and Avro files.
 - Auto-ingest. It is not supported for S3-compatible stages. Loads are scheduled or manual batches.
+- Load metadata older than 64 days. Files outside that window are skipped unless `LOAD_UNCERTAIN_FILES` is set.

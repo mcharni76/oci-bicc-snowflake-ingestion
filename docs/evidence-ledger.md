@@ -1,6 +1,8 @@
 # Evidence ledger
 
-Every factual claim in the article, with where it comes from. "Observed" means I saw it in my own runs. Documentation checks were done on 2026-11-29.
+Every factual claim in the article, with where it comes from. "Observed" means I saw it in my own runs. Documentation and source checks were redone on 2026-12-25.
+
+**Status key:** Documented (vendor docs or source) | Observed (my own run) | Confirmed by Snowflake Support | Not tested.
 
 | Claim | Status | Source |
 |---|---|---|
@@ -25,11 +27,17 @@ Every factual claim in the article, with where it comes from. "Observed" means I
 | Debits equal credits in both files | Observed | My runs |
 | A stage `PATTERN` without a leading `.*` matched zero files and the task still reported success | Observed | `LIST ... PATTERN` before and after the fix |
 | A new Customer Secret Key took about 15 minutes to become usable | Observed once | My runs |
+| OCI added virtual-hosted-style URLs on 2026-02-10 | Documented | Oracle release note, "Object Storage Supports Amazon S3 Virtual-Hosted Style URLs" |
+| Snowflake S3-compatible stages went generally available in June 2023 | Documented | Snowflake June 2023 release notes |
+| Load metadata expires after 64 days; `LOAD_UNCERTAIN_FILES` loads older files | Documented, not tested | Snowflake docs, "Loading data" |
+| The test suite was rewritten on AWS SDK v2, replacing `getBucketLocation` with `getBucketRegion` | Documented | Test suite repo, pull request 119 |
+| Private connectivity for S3-compatible stages needs Business Critical or higher | Documented | Snowflake docs, "Private connectivity to S3-compatible stage" |
+| BICC output is ZIP files plus a `MANIFEST-<timestamp>.MF` file | Documented | Oracle BICC documentation, external storage and manifest files |
 
 ## Not claimed
 
 - No cost, throughput or latency numbers. I did not measure them.
-- No claim about BICC's actual compression on any specific job.
+- No claim about BICC compression ratios or ZIP sizes on any specific job.
 - No claim that OCI is supported by Snowflake. Support enabled the endpoint and accepted the test results. That is not the same as a vendor support statement.
 - No claim about the amounts in the PoC files. The repo regenerates the same row counts and balanced journals, but batch 1 amounts differ from the file I originally loaded because I changed the day range after generating it.
 
@@ -40,5 +48,5 @@ Every factual claim in the article, with where it comes from. "Observed" means I
 | A bucket created outside the S3 API did not work with this setup | Author-reported earlier test, not re-run in this session | Matches Oracle's release note on virtual-hosted buckets |
 | JSON and Parquet sample files exist and read back correctly | Observed locally | `--make-format-samples`, tests |
 | JSON and Parquet files load through the stage | Observed: JSON 120 of 120 rows, Parquet 120 of 120 rows, 0 errors, 240 rows and 60 journals in total | `sql/06_json_parquet.sql` run on 2026-11-30 |
-| Real BICC ZIP and manifest flow validated before loading extracted files | Observed in the tested environment; production extracts are not included in this repository | Author's BICC validation notes and Snowflake load verification |
+| Real BICC ZIP and manifest flow validated before loading extracted files | Observed in the tested environment. Production extracts are not in this repository | Author's BICC validation. **Open:** file count, row count and unpacking method still to be added by the author |
 | The Snowpipe REST API loads from this stage | **Not tested** | Documented by Snowflake only |

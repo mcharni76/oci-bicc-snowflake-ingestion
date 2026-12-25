@@ -14,3 +14,9 @@
 - `sql/06_json_parquet.sql`: JSON and Parquet stage-load validation for the generated format samples.
 - Optional `requirements-parquet.txt` for pyarrow, installed into a git-ignored `.venv`.
 - Tests: 26 (JSON validity, balance, no overlap with the CSV batches, pattern isolation, Parquet types).
+
+## 0.3.0
+
+- Article reframed as a provider-specific OCI interoperability test, with four visuals replacing the Mermaid diagrams.
+- Docs updated for the current test suite, the 64-day load metadata limit and real BICC ZIP and manifest output.
+- Account identifiers removed from `sql/06_json_parquet.sql`. Repository published as `oci-bicc-snowflake-ingestion`.

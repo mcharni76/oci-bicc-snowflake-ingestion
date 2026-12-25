@@ -11,7 +11,7 @@ Fill in the placeholders. Do not paste keys, tokens or full account identifiers 
 
 **What I ran:** `CREATE STAGE` with dummy credentials returned `Endpoint <host> not allowed.` Query ID: `<query id>`.
 
-**Public test suite:** ran with `PAGE_LISTING_TOTAL_SIZE=1005`. `<n>` tests, `<n>` failures, `<n>` errors. The log is attached.
+**Public test suite:** ran with `PAGE_LISTING_TOTAL_SIZE=1005`, suite commit `<commit>`. `<n>` tests, `<n>` failures, `<n>` errors. The log is attached.
 
 Failures, all on negative-path assertions:
 

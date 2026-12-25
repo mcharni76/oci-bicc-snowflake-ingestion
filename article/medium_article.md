@@ -8,6 +8,8 @@ Oracle Fusion pushes its finance data out through BICC. Today that data hops thr
 
 I worked through it step by step. The answer is yes, with one gate you do not control and one detail that will bite you if you miss it.
 
+**The short version:** create the bucket through the S3 API, pass Snowflake's public test suite, ask Support to enable the endpoint, then load with `COPY INTO`. Each step is below, with what failed and what I saw.
+
 ## At a glance
 
 | Question | Answer | What I tested |
@@ -20,7 +22,7 @@ I worked through it step by step. The answer is yes, with one gate you do not co
 
 ## The path we wanted to delete
 
-The GCP bucket and the custom code only exist to move files across clouds. If Snowflake can read the OCI bucket itself, both disappear. For BICC extracts, keep the ZIP and manifest processing step visible in the design rather than implying that `COPY INTO` reads the ZIP directly.
+The GCP bucket and the custom code only exist to move files across clouds. If Snowflake can read the OCI bucket itself, both disappear. For BICC extracts, keep the ZIP and manifest processing step visible in the design rather than implying that `COPY INTO` reads the ZIP directly. The diagram under "The flow after enablement" shows both paths side by side.
 
 ## What Snowflake needs before it will try
 
@@ -55,6 +57,8 @@ The log says 9 tests ran, 3 failed, 0 errors. All three failures were negative-p
 
 I sent the log to Snowflake Support. Their reply said the 404 instead of 403 is an acceptable deviation. It also said the two signature results need no fix before enablement. The passing results, including pagination over 1,005 objects, are what matter for reliable loads.
 
+The suite has changed since my run. A recent rewrite on AWS SDK v2 ([pull request 119](https://github.com/snowflakedb/snowflake-s3compat-api-test-suite/pull/119)) replaced `getBucketLocation` with `getBucketRegion` and made the auth negative tests accept any 4xx response. Run the current version and expect different output from the table above.
+
 ![Summary of the S3 compatibility test results, including the three negative-path deviations and pagination test.](s3-compatibility-test-evidence.png)
 
 ## Before the gate opens, CREATE STAGE tells you so
@@ -67,7 +71,7 @@ Endpoint vhcompat.objectstorage.<region>.oci.customer-oci.com not allowed.
 
 That answer points at the endpoint, not your keys, so you stop debugging credentials that were never checked.
 
-Support's enablement case closed with my test log attached and the business impact in the first message. They use that to set priority.
+I attached my test log to the enablement case and put the business impact in the first message.
 
 ## The flow after enablement
 
@@ -94,6 +98,8 @@ A load that reprocesses every file every hour is a bug that stays quiet. So I ad
 
 The table went from 320 to 560 rows. A reload would have shown 880. The load history listed only the new file. Snowflake keeps load metadata per table and skips files it already loaded.
 
+That protection has limits. Load metadata expires after 64 days, and a file that Snowflake can no longer match is skipped by default unless you set `LOAD_UNCERTAIN_FILES`. I did not test this. Read the [loading considerations](https://docs.snowflake.com/en/user-guide/data-load-considerations-load) before you rely on it for long-lived buckets.
+
 ![Two-batch load test showing 320 rows after the first run and 560 total after the second, with the prior file skipped.](snowflake-duplicate-load-safety-check.png)
 
 ## The task said success and loaded nothing
@@ -106,7 +112,7 @@ I only caught it by checking row counts, which still read 320. Run `LIST @stage 
 
 I validated CSV, newline-delimited JSON, and typed Parquet through the OCI-backed stage. I used CSV for the task and duplicate-load test. I loaded JSON and Parquet separately with format-specific `COPY INTO` statements. I did not test Avro.
 
-I also validated the real BICC ZIP and manifest flow outside this repository. I processed the ZIP and manifest before loading the extracted files through the stage. The repository does not include production BICC files or an executable ZIP-processing workflow. Treat that part as an environment validation, not a turnkey repository feature.
+I also validated the real BICC ZIP and manifest flow outside this repository. I processed the ZIP and manifest before loading the extracted files through the stage. [AUTHOR: say where the ZIP was unpacked (OCI, a container, a local script), how the manifest checksums were checked, and the file count and row count from the real run.] The repository does not include production BICC files or an executable ZIP-processing workflow. Treat that part as an environment validation, not a turnkey repository feature.
 
 I did not measure throughput, latency or cost. Before production use, measure ZIP processing, OCI transfer, Snowflake warehouse time, and the time from BICC completion to table availability.
 
@@ -121,7 +127,7 @@ Snowflake documents a [private option for S3-compatible stages](https://docs.sno
 
 ## When to skip this
 
-If your BICC job already writes to a bucket Snowflake reads natively, use that. If you need instant triggers on file arrival, this design will not give you them. If Support will not enable the endpoint for your account, you have your answer.
+If you can already land the BICC output in a bucket that Snowflake reads natively, use that. If you need instant triggers on file arrival, this design will not give you them. If Support will not enable the endpoint for your account, you have your answer.
 
 ## Run it yourself
 

@@ -1,23 +1,41 @@
 # OCI BICC to Snowflake ingestion: S3-compatible stage interoperability test
 
-Load Oracle Fusion (BICC) extract files into Snowflake straight from OCI Object Storage, without an intermediate bucket in another cloud. The repo holds the stage script, SQL, tests, runbook and the Medium article that explain the interoperability test.
+Load Oracle Fusion (BICC) extract files into Snowflake straight from OCI Object Storage, without an intermediate bucket in another cloud.
+
+![Before-and-after comparison of the Oracle BICC data path](article/oci-snowflake-data-path-before-after.png)
 
 ## Status
 
-Technically feasible for the tested OCI endpoint, enabled by Snowflake Support, and tested with synthetic Oracle ERP general ledger data plus separate JSON and Parquet stage loads. This is a provider-specific interoperability test, not a Snowflake or Oracle vendor certification. Real BICC ZIP and manifest processing was validated outside this repository; the repository contains the reproducible stage and format-load paths. Read `docs/evidence-ledger.md` for what is proven and what is not.
+| Question | Answer |
+|---|---|
+| Does it work? | Yes, for the tested OCI endpoint, after Snowflake Support enabled it |
+| Formats tested | CSV, newline-delimited JSON, Parquet |
+| Real BICC output | ZIP and manifest flow validated in the tested environment. The processing code is not in this repo |
+| Vendor support | None. This is an interoperability test, not a Snowflake or Oracle certification |
+| Event-driven loads | Not supported on S3-compatible stages. Loads are manual or scheduled |
+
+Read `docs/evidence-ledger.md` for what is proven, what is documented only, and what is not tested.
+
+## Start here
+
+| If you want to | Read |
+|---|---|
+| Understand the story and the results | `article/medium_article.md` |
+| Repeat the setup | `docs/runbook.md` |
+| Avoid the mistakes I made | `docs/gotchas.md` |
+| Open the Snowflake Support case | `docs/support-case-template.md` |
+| Check a claim against its source | `docs/evidence-ledger.md` |
 
 ## What is in here
 
 | Path | What it is |
 |---|---|
-| `article/medium_article.md` | The article, with the AI-assistance disclosure Medium expects |
-| `docs/runbook.md` | The steps in order: bucket, read-only identity, test suite, Support case, deploy, run |
-| `docs/evidence-ledger.md` | Every claim in the article with its source |
-| `docs/gotchas.md` | Problems hit along the way and how to avoid them |
-| `docs/support-case-template.md` | A template for the Snowflake Support case |
+| `article/` | The Medium article and its four visuals |
+| `docs/` | Runbook, evidence ledger, gotchas, Support case template |
 | `scripts/s3compat_poc.py` | One script for data generation, OCI check, deployment, task run and cleanup |
-| `sql/` | The same Snowflake objects as plain SQL |
+| `sql/` | The same Snowflake objects as plain SQL. `06_json_parquet.sql` loads JSON and Parquet |
 | `tests/` | 26 unit tests (one skips without pyarrow) |
+| `data/` | Empty. Generated sample files land here and are git-ignored |
 
 ## Quick start
 
@@ -35,7 +53,9 @@ python3 scripts/s3compat_poc.py --run-task --approve
 python3 scripts/s3compat_poc.py --verify
 ```
 
-`--make-data` and `--make-format-samples` only write files into `data/`. Put them in your bucket yourself, or let BICC deliver real files. The script never uploads anything to OCI. CSV is used for the task and duplicate-load test; JSON and Parquet have separate format-specific load SQL in `sql/06_json_parquet.sql`. The real BICC ZIP and manifest flow was validated separately and is not included as data or executable processing code in this repository.
+`--make-data` and `--make-format-samples` only write files into `data/`. Put them in your bucket yourself, or let BICC deliver real files. The script never uploads anything to OCI.
+
+The CSV task loads CSV files only. JSON and Parquet have separate load statements in `sql/06_json_parquet.sql`.
 
 ## Safety
 
