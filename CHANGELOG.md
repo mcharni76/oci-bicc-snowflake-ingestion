@@ -18,5 +18,5 @@
 ## 0.3.0
 
 - Article reframed as a provider-specific OCI interoperability test, with four visuals replacing the Mermaid diagrams.
-- Docs updated for the current test suite, the 64-day load metadata limit and real BICC ZIP and manifest output.
+- Docs updated for the current test suite and the 64-day load metadata limit. Real BICC ZIP and manifest output is documented, not tested.
 - Account identifiers removed from `sql/06_json_parquet.sql`. Repository published as `oci-bicc-snowflake-ingestion`.

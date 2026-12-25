@@ -9,8 +9,8 @@ Load Oracle Fusion (BICC) extract files into Snowflake straight from OCI Object 
 | Question | Answer |
 |---|---|
 | Does it work? | Yes, for the tested OCI endpoint, after Snowflake Support enabled it |
-| Formats tested | CSV, newline-delimited JSON, Parquet |
-| Real BICC output | ZIP and manifest flow validated in the tested environment. The processing code is not in this repo |
+| Formats tested | CSV, newline-delimited JSON, Parquet, all synthetic |
+| Real BICC output | Not tested. The stage and format tests use synthetic files only. BICC's ZIP and manifest output is documented by Oracle but was not run here |
 | Vendor support | None. This is an interoperability test, not a Snowflake or Oracle certification |
 | Event-driven loads | Not supported on S3-compatible stages. Loads are manual or scheduled |
 

@@ -1,6 +1,6 @@
 # Testing Oracle OCI Object Storage with Snowflake's S3-Compatible External Stages
 
-*How OCI's virtual-hosted endpoint enabled a provider-specific interoperability test, what Snowflake Support required, and what worked with synthetic ERP files and a real BICC validation.*
+*How OCI's virtual-hosted endpoint enabled a provider-specific interoperability test, what Snowflake Support required, and what worked with synthetic ERP files.*
 
 *This story was written with the assistance of an AI writing program, Cortex Code. I built and tested the setup myself. Every number comes from my own runs, the test log, the Snowflake Support reply, or the vendor docs. Links are at the end.*
 
@@ -16,13 +16,13 @@ I worked through it step by step. The answer is yes, with one gate you do not co
 |---|---|---|
 | Can Snowflake read files in an OCI bucket? | Yes, through a provider-enabled S3-compatible stage | `LIST` and `COPY INTO` |
 | Which formats did I test? | CSV, newline-delimited JSON, and Parquet | CSV task plus separate JSON and Parquet loads |
-| Does this prove direct BICC ingestion? | The real BICC flow worked, but the repository contains the stage and format tests, not the BICC processing code | Real BICC validation plus synthetic format samples |
+| Does this prove direct BICC ingestion? | **No.** I tested synthetic files only | Synthetic CSV, JSON and Parquet through the stage |
 | Can loads start when a file lands? | **No event triggers.** Auto-ingest and auto-refresh are not supported on these stages | Documented, not tested |
 | Can I use a bucket I created in the Console? | **No** for virtual-hosted access. Create it through the S3 API | Documented by Oracle, and a bucket I made outside the S3 API failed in my earlier test |
 
 ## The path we wanted to delete
 
-The GCP bucket and the custom code only exist to move files across clouds. If Snowflake can read the OCI bucket itself, both disappear. For BICC extracts, keep the ZIP and manifest processing step visible in the design rather than implying that `COPY INTO` reads the ZIP directly. The diagram under "The flow after enablement" shows both paths side by side.
+The GCP bucket and the custom code only exist to move files across clouds. If Snowflake can read the OCI bucket itself, both disappear. Real BICC output is different. It arrives as ZIP files with a manifest, and I did not test that. A production design needs an unpacking step before `COPY INTO`.
 
 ## What Snowflake needs before it will try
 
@@ -112,9 +112,9 @@ I only caught it by checking row counts, which still read 320. Run `LIST @stage 
 
 I validated CSV, newline-delimited JSON, and typed Parquet through the OCI-backed stage. I used CSV for the task and duplicate-load test. I loaded JSON and Parquet separately with format-specific `COPY INTO` statements. I did not test Avro.
 
-I also validated the real BICC ZIP and manifest flow outside this repository. I processed the ZIP and manifest before loading the extracted files through the stage. [AUTHOR: say where the ZIP was unpacked (OCI, a container, a local script), how the manifest checksums were checked, and the file count and row count from the real run.] The repository does not include production BICC files or an executable ZIP-processing workflow. Treat that part as an environment validation, not a turnkey repository feature.
+I did not test real BICC output. Oracle documents that BICC writes ZIP files with a manifest. Snowflake's CSV `COMPRESSION` list has no ZIP, so a production design must unpack the files before loading them. I did not build or run that step. Confirm the format your BICC job writes before you rely on this path.
 
-I did not measure throughput, latency or cost. Before production use, measure ZIP processing, OCI transfer, Snowflake warehouse time, and the time from BICC completion to table availability.
+I did not measure throughput, latency or cost. Before production use, measure the BICC extract, the unpacking step, OCI transfer, Snowflake warehouse time, and the time from BICC completion to table availability.
 
 Snowflake documents a [private option for S3-compatible stages](https://docs.snowflake.com/en/user-guide/data-load-s3-compatible-private). I used the public internet. Private connectivity requires Business Critical or higher and a provider endpoint that supports the required private networking path. I did not establish that path for OCI.
 
@@ -131,7 +131,7 @@ If you can already land the BICC output in a bucket that Snowflake reads nativel
 
 ## Run it yourself
 
-The repo has the script, the SQL, 26 unit tests, a runbook, an evidence ledger that ties each claim to a source, and a Support case template. It includes reproducible CSV, JSON, and Parquet stage tests. I performed the real BICC ZIP and manifest validation separately, and I describe it here without including production extracts. Nothing touches Snowflake unless you pass `--approve`, and `.env` stays out of git.
+The repo has the script, the SQL, 26 unit tests, a runbook, an evidence ledger that ties each claim to a source, and a Support case template. It includes reproducible CSV, JSON, and Parquet stage tests, all with synthetic data. Nothing touches Snowflake unless you pass `--approve`, and `.env` stays out of git.
 
 Repo: <https://github.com/mcharni76/oci-bicc-snowflake-ingestion>
 

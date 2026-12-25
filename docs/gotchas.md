@@ -28,7 +28,7 @@ Anyone with `USAGE` on the stage can load from the bucket with that key. Keep th
 
 ## `COMPRESSION` and BICC output
 
-BICC writes ZIP files plus a manifest. Snowflake's CSV `COMPRESSION` list has no ZIP, so unpack before loading and keep manifest files out of the `PATTERN`. The ZIP flow was validated in the tested environment, but the processing code is not in this repo.
+BICC writes ZIP files plus a manifest. Snowflake's CSV `COMPRESSION` list has no ZIP, so unpack before loading and keep manifest files out of the `PATTERN`. I have not tested this path. The processing code is not in this repo.
 
 ## The compatibility suite output differs from the article
 

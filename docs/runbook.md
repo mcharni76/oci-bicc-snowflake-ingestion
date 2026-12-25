@@ -87,7 +87,7 @@ To try this without BICC, `--make-data` writes two synthetic ERP files (320 and 
 
 ### Real BICC output
 
-BICC writes ZIP files plus a `MANIFEST-<timestamp>.MF` file, per Oracle's documentation. Snowflake's CSV `COMPRESSION` option has no ZIP, so unpack the ZIP and check the manifest checksums before `COPY INTO`. Keep manifest files out of the task `PATTERN`. The ZIP and manifest flow was validated in the tested environment. The processing code is not part of this repo.
+BICC writes ZIP files plus a `MANIFEST-<timestamp>.MF` file, per Oracle's documentation. Snowflake's CSV `COMPRESSION` option has no ZIP, so unpack the ZIP and check the manifest checksums before `COPY INTO`. Keep manifest files out of the task `PATTERN`. This path is not tested in this repo. The processing code is not part of it.
 
 ## 8. Schedule it, or clean up
 

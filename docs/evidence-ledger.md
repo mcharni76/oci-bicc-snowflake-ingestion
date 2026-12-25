@@ -48,5 +48,5 @@ Every factual claim in the article, with where it comes from. "Observed" means I
 | A bucket created outside the S3 API did not work with this setup | Author-reported earlier test, not re-run in this session | Matches Oracle's release note on virtual-hosted buckets |
 | JSON and Parquet sample files exist and read back correctly | Observed locally | `--make-format-samples`, tests |
 | JSON and Parquet files load through the stage | Observed: JSON 120 of 120 rows, Parquet 120 of 120 rows, 0 errors, 240 rows and 60 journals in total | `sql/06_json_parquet.sql` run on 2026-11-30 |
-| Real BICC ZIP and manifest flow validated before loading extracted files | Observed in the tested environment. Production extracts are not in this repository | Author's BICC validation. **Open:** file count, row count and unpacking method still to be added by the author |
+| Real BICC ZIP and manifest output is not tested | Not tested | This repo uses synthetic files only |
 | The Snowpipe REST API loads from this stage | **Not tested** | Documented by Snowflake only |
